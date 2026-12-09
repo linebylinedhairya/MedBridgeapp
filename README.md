@@ -35,3 +35,4 @@ All providers, profiles, ratings, slots, requests, donor matches, and activity a
 - `src/services/firebase.ts` — Firebase initialization seam
 - `firestore.rules`, `storage.rules` — safe starter rules
 - `.env.example` — empty public web-config placeholders
+
