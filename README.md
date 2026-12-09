@@ -22,11 +22,13 @@ No account, API key, or Firebase project is needed for the demo. Use the **Demo 
 
 All providers, profiles, ratings, slots, requests, donor matches, and activity are fictional sample data. State is saved to this browser's `localStorage`; it is not shared across devices or users. There is no live authentication, booking, messaging, emergency response, donor registry, inventory, or matching. CareBridge does not diagnose or prescribe. Do not use real patient data in this demo. Blood compatibility and suitability must be confirmed by a hospital or blood-bank professional. Prescription and regulated-medicine checks remain necessary.
 
-## Firebase connection seam
+## Firebase demo sync
 
-`src/services/firebase.ts` initializes Firebase Auth and Firestore only when all web configuration values are present. Copy `.env.example` to `.env.local` and fill values from a Firebase web app to initialize those SDK clients. **This alone does not switch the UI to cloud-backed data or enable authentication.** The UI currently uses a local demo adapter; connect feature services to Firestore/Cloud Functions before describing Firebase workflows as live. Never add service account keys or admin credentials to client code.
+With a Firebase web config, CareBridge enables Firebase Anonymous Authentication and syncs this demo's shared-role state to the signed-in anonymous user's private `demoSessions/{uid}` document. Enable **Authentication → Anonymous** in Firebase Console, create Firestore in Production mode, and deploy `firestore.rules` before enabling the config. Anonymous users are browser-scoped; this is demo sync, not named accounts or cross-user patient/doctor/volunteer collaboration.
 
-`firestore.rules` and `storage.rules` are least-privilege starting examples, not a complete production policy. The demo has no Cloud Functions, custom claims provisioning, server-side validation, App Check, transactional volunteer claiming, audit-log backend, or cross-user Firestore repository. Deploy and test rules with an emulator and security review before any real data. Production requires privacy, consent, retention, security, and applicable Indian data-protection review.
+For local development, copy `.env.example` to `.env.local` and fill the web app config. For GitHub Pages, add the six `VITE_FIREBASE_*` values as **repository Actions variables** under Settings → Secrets and variables → Actions → Variables. These web app values are public client configuration, not service-account credentials. Do not add service-account JSON, private keys, or admin credentials to the repo or browser build. The Pages workflow builds in local-only mode until all six variables exist.
+
+The included `firestore.rules` protects demo sessions by Auth UID and keeps other collections denied by default. The broader `appointments`, doctor-approval, volunteer-claiming, and audit-log rules are starter boundaries; production multi-user access still needs trusted Cloud Functions, role/custom-claim provisioning, validation, App Check, and security review. Never use real patient data in this demo.
 
 ## Project layout
 
