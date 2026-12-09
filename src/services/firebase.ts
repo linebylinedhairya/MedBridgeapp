@@ -1,5 +1,5 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app';
-import { getAuth, type Auth } from 'firebase/auth';
+import { getAuth, signInAnonymously, type Auth } from 'firebase/auth';
 import { getFirestore, type Firestore } from 'firebase/firestore';
 
 /** Firebase initializes only when a complete public web config is supplied. Never put admin credentials here. */
@@ -15,6 +15,12 @@ export const firebaseReady = Object.values(config).every(Boolean);
 export const firebaseApp: FirebaseApp | null = firebaseReady ? initializeApp(config) : null;
 export const auth: Auth | null = firebaseApp ? getAuth(firebaseApp) : null;
 export const db: Firestore | null = firebaseApp ? getFirestore(firebaseApp) : null;
+
+/** Anonymous demo identity; real patient accounts and role claims need production Auth flows. */
+export async function ensureDemoUser() {
+  if (!auth) throw new Error('Firebase Auth is not configured.');
+  return auth.currentUser ?? (await signInAnonymously(auth)).user;
+}
 
 export type CareRepository = {
   mode: 'demo' | 'firebase';
