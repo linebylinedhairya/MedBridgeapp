@@ -52,6 +52,18 @@ service cloud.firestore {
       allow read, update: if admin() || signedIn() && resource.data.patientUid == request.auth.uid;
       allow delete: if false;
     }
+    // Browser-local shared-role hackathon demo only; every anonymous session can access only its own document.
+    match /demoSessions/{uid} {
+      allow read: if sameUser(uid);
+      allow create, update: if sameUser(uid)
+        && request.resource.data.keys().hasOnly(['appointments', 'requests', 'tasks', 'verification'])
+        && request.resource.data.appointments is list
+        && request.resource.data.requests is list
+        && request.resource.data.tasks is list
+        && request.resource.data.verification is string
+        && request.resource.data.size() < 500000;
+      allow delete: if false;
+    }
     match /auditLogs/{id} {
       allow read: if admin();
       allow write: if false; // Written by trusted server functions only.
