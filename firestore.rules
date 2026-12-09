@@ -1,0 +1,61 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function admin() { return signedIn() && request.auth.token.admin == true; }
+    function sameUser(uid) { return signedIn() && request.auth.uid == uid; }
+
+    // Deny by default. These rules are a safe starting point, not a complete production policy.
+    match /users/{uid} {
+      allow read: if sameUser(uid) || admin();
+      allow create: if sameUser(uid) && request.resource.data.role == 'patient';
+      allow update: if sameUser(uid)
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']);
+      allow delete: if false;
+    }
+    match /doctorApplications/{id} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'Pending review';
+      allow read: if signedIn() && resource.data.uid == request.auth.uid || admin();
+      allow update, delete: if admin();
+    }
+    match /doctors/{id} {
+      allow read: if resource.data.verificationStatus == 'Approved' || admin();
+      allow create: if false; // Trusted admin function creates approved public profiles.
+      allow update, delete: if admin();
+    }
+    match /appointments/{id} {
+      allow create: if signedIn() && request.resource.data.patientUid == request.auth.uid
+        && request.resource.data.status == 'Requested';
+      allow read: if signedIn() && (resource.data.patientUid == request.auth.uid
+        || resource.data.doctorUid == request.auth.uid || admin());
+      allow update: if admin()
+        || (signedIn() && resource.data.patientUid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+          && request.resource.data.status == 'Cancelled')
+        || (signedIn() && request.auth.token.doctorVerified == true
+          && resource.data.doctorUid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+          && request.resource.data.status in ['Confirmed', 'Rescheduled', 'Cancelled', 'Completed', 'No-show']);
+      allow delete: if admin();
+    }
+    match /assistanceRequests/{id} {
+      allow create: if signedIn() && request.resource.data.patientUid == request.auth.uid;
+      allow read: if signedIn() && (resource.data.patientUid == request.auth.uid || admin());
+      allow update: if admin();
+      allow delete: if false;
+    }
+    match /communityTasks/{id} {
+      allow create: if signedIn() && request.resource.data.patientUid == request.auth.uid;
+      // Volunteers see minimized practical task data only via a callable backend projection.
+      allow read, update: if admin() || signedIn() && resource.data.patientUid == request.auth.uid;
+      allow delete: if false;
+    }
+    match /auditLogs/{id} {
+      allow read: if admin();
+      allow write: if false; // Written by trusted server functions only.
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
